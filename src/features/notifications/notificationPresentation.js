@@ -13,6 +13,10 @@ const KINDS = {
   TIMESHEET_SUBMITTED: { label: 'Timesheet submitted for review', tone: 'info', symbol: '⏱' },
   TIMESHEET_APPROVED: { label: 'Timesheet approved', tone: 'success', symbol: '✓' },
   TIMESHEET_REJECTED: { label: 'Timesheet rejected', tone: 'danger', symbol: '✕' },
+  ABSENCE_REQUESTED: { label: 'Leave / WFH requested', tone: 'info', symbol: '📅' },
+  ABSENCE_APPROVED: { label: 'Leave request approved', tone: 'success', symbol: '✓' },
+  ABSENCE_REJECTED: { label: 'Leave request rejected', tone: 'danger', symbol: '✕' },
+  ABSENCE_CANCELLED: { label: 'Leave request cancelled', tone: 'neutral', symbol: '✕' },
   EMPLOYEE_ONBOARDING_REQUESTED: { label: 'New employee onboarding request submitted', tone: 'info', symbol: '+' },
   EMPLOYEE_ONBOARDING_COMPLETED: { label: 'Employee onboarding completed', tone: 'success', symbol: '✓' },
   EMPLOYEE_REQUEST_CREATED: { label: 'Employee onboarding requested', tone: 'info', symbol: '+' },
@@ -37,7 +41,7 @@ export function shortIssueKey(key) {
 
 export function portalOf(item) {
   if (item.kind?.startsWith('TIMESHEET') || item.timesheetPeriodId) return 'chronos';
-  if (item.kind?.startsWith('EMPLOYEE')) return 'persona';
+  if (item.kind?.startsWith('EMPLOYEE') || item.kind?.startsWith('ABSENCE')) return 'persona';
   return 'gridhub';
 }
 
@@ -57,6 +61,9 @@ export function notificationTitle(item) {
   if (item.timesheetPeriodId) {
     return item.timesheetPeriodStart ? `Timesheet · week of ${weekLabel(item.timesheetPeriodStart)}` : 'Timesheet';
   }
+  if (item.kind?.startsWith('ABSENCE')) {
+    return item.reason || item.rejectionReason || item.issueSummary || 'Leave / WFH Request';
+  }
   const key = shortIssueKey(item.issueKey);
   return `${key}${key && item.issueSummary ? ' · ' : ''}${item.issueSummary || (key ? '' : 'View details')}`;
 }
@@ -69,6 +76,9 @@ function weekLabel(value) {
 export function notificationTarget(item) {
   if (item.kind === 'EMPLOYEE_ONBOARDING_REQUESTED' || item.kind === 'EMPLOYEE_ONBOARDING_COMPLETED') {
     return `/employees/onboarding/${item.issueId}`;
+  }
+  if (item.kind?.startsWith('ABSENCE')) {
+    return '/employees/absence';
   }
   if (item.timesheetPeriodId) {
     return `/timesheets/${item.kind === 'TIMESHEET_SUBMITTED' ? 'team' : 'my'}?${new URLSearchParams({

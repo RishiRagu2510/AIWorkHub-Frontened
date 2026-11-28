@@ -17,6 +17,30 @@ import { Icon } from '../../components/Icon';
 import { dateTime } from '../../utils/format';
 import { startInboxStream } from './inboxStream';
 import { describeNotification, notificationTarget, notificationTitle, timeAgo } from './notificationPresentation';
+import './NotificationToast.css';
+
+function playNotificationChime() {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.1);
+
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  } catch {}
+}
 
 export default function NotificationBell() {
   const dispatch = useDispatch();
@@ -30,6 +54,16 @@ export default function NotificationBell() {
   const [planFeedback, setPlanFeedback] = useState(null);
   const ref = useRef(null);
   const trigger = useRef(null);
+  const [toastNotification, setToastNotification] = useState(null);
+  const prevCountRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try {
+        Notification.requestPermission().catch(() => {});
+      } catch {}
+    }
+  }, []);
 
   const isOwner = Boolean(
     session?.user?.isPlatformOwner ||
@@ -138,6 +172,48 @@ export default function NotificationBell() {
       stop();
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    const unread = count.data?.unreadCount || 0;
+    if (prevCountRef.current !== null && unread > prevCountRef.current) {
+      playNotificationChime();
+
+      request('/api/notifications?page=1&pageSize=1&unreadOnly=true', { session: true })
+        .then((res) => {
+          const newest = res?.items?.[0];
+          if (newest) {
+            const look = describeNotification(newest);
+            const title = notificationTitle(newest);
+            const target = notificationTarget(newest);
+            setToastNotification({
+              id: newest.id,
+              symbol: look.symbol,
+              label: look.label,
+              title: title,
+              target: target,
+              portal: look.portal,
+            });
+
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try {
+                new Notification(`AIWorkHub: ${look.label}`, {
+                  body: title,
+                  icon: '/favicon.ico',
+                });
+              } catch {}
+            }
+          }
+        })
+        .catch(() => {});
+    }
+    prevCountRef.current = unread;
+  }, [count.data?.unreadCount]);
+
+  useEffect(() => {
+    if (!toastNotification) return;
+    const t = setTimeout(() => setToastNotification(null), 7000);
+    return () => clearTimeout(t);
+  }, [toastNotification]);
   useEffect(() => {
     if (!open) return;
     const dismiss = (event) => {
@@ -412,6 +488,39 @@ export default function NotificationBell() {
             <Pagination data={inbox.data} busy={inbox.isFetching} onPage={setPage} />
           </QueryState>
         </section>
+      )}
+      {toastNotification && (
+        <aside
+          className="live-notification-toast"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="live-toast-content">
+            <span className="live-toast-icon">{toastNotification.symbol}</span>
+            <div className="live-toast-body">
+              <span className="live-toast-label">{toastNotification.label}</span>
+              <p className="live-toast-title">{toastNotification.title}</p>
+            </div>
+            <Link
+              to={toastNotification.target}
+              className="live-toast-action"
+              onClick={() => {
+                read(toastNotification.id);
+                setToastNotification(null);
+              }}
+            >
+              View
+            </Link>
+            <button
+              type="button"
+              className="live-toast-close"
+              aria-label="Dismiss notification"
+              onClick={() => setToastNotification(null)}
+            >
+              ✕
+            </button>
+          </div>
+        </aside>
       )}
     </div>
   );
