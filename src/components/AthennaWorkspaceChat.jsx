@@ -921,6 +921,63 @@ export default function AthennaWorkspaceChat() {
   const [savedChats, setSavedChats] = useState([]);
   const historyMessage = (error, fallback) => error?.message || fallback;
 
+  // Voice Controls: Speech-to-Text (STT) and Text-to-Speech (TTS)
+  const [isListening, setIsListening] = useState(false);
+  const [speakingId, setSpeakingId] = useState(null);
+  const recognitionRef = useRef(null);
+
+  const toggleSpeechRecognition = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setAttachNotice('Voice input is not supported in this browser. Try Chrome, Edge, or Safari.');
+      return;
+    }
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+    try {
+      const recognition = new SpeechRec();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (e) => {
+        const transcript = Array.from(e.results)
+          .map((r) => r[0].transcript)
+          .join('');
+        setInput(transcript);
+      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
+
+  const speakText = (text, id = null) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    if (speakingId === id && id !== null) {
+      setSpeakingId(null);
+      return;
+    }
+    const clean = (text || '')
+      .replace(/[*_#`~\[\]]/g, '')
+      .replace(/\(http[^)]+\)/g, '')
+      .trim();
+    if (!clean) return;
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = 'en-US';
+    utterance.onend = () => setSpeakingId(null);
+    utterance.onerror = () => setSpeakingId(null);
+    setSpeakingId(id);
+    window.speechSynthesis.speak(utterance);
+  };
+
   useEffect(() => {
     let cancelled = false;
     setHistoryReady(false);
@@ -1700,7 +1757,23 @@ export default function AthennaWorkspaceChat() {
                               <span>I've created the issue for you in <strong>GridHub</strong>:</span>
                             </div>
                           ) : (
-                            renderFormattedContent(reply.body, executePrompt)
+                            <>
+                              {renderFormattedContent(reply.body, executePrompt)}
+                              {reply.body && (
+                                <div className="assistant-bubble-actions">
+                                  <button
+                                    type="button"
+                                    className={`assistant-voice-btn ${speakingId === idx ? 'speaking' : ''}`}
+                                    onClick={() => speakText(reply.body, idx)}
+                                    title={speakingId === idx ? 'Stop speaking' : 'Read answer aloud'}
+                                    aria-label="Read answer aloud"
+                                  >
+                                    <span>{speakingId === idx ? '⏹' : '🔊'}</span>
+                                    <span>{speakingId === idx ? 'Stop' : 'Read aloud'}</span>
+                                  </button>
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                         {m.notice && <div className="stream-bubble-notice" role="status">{m.notice}</div>}
@@ -1924,6 +1997,15 @@ export default function AthennaWorkspaceChat() {
               </div>
 
               <div className="bar-right">
+                <button
+                  type="button"
+                  className={`agentic-mic-btn ${isListening ? 'listening' : ''}`}
+                  onClick={toggleSpeechRecognition}
+                  title={isListening ? 'Listening… click to stop' : 'Speak with microphone'}
+                  aria-label="Voice input"
+                >
+                  {isListening ? '🔴' : '🎙️'}
+                </button>
                 {isLoading && (
                   <button
                     type="button"

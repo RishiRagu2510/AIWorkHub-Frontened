@@ -3,6 +3,18 @@
 // A card is never offered for something the person cannot do, so the first thing they click always works.
 
 const CARDS = {
+  standup: {
+    system: 'Chronos', badgeClass: 'tag-chronos', icon: '📋', title: 'Daily Standup Summary',
+    desc: 'Generate your standup for yesterday, today, and blockers',
+    prompt: 'Generate my daily standup summary',
+    needs: ['WORKLOG_VIEW'],
+  },
+  policies: {
+    system: 'Knowledge', badgeClass: 'tag-workspace', icon: '📖', title: 'Company Policy Q&A',
+    desc: 'Ask questions about leave rules, WFH policy, and guidelines',
+    prompt: 'What is our remote work / WFH policy and core working hours?',
+    needs: ['USER_VIEW'],
+  },
   today: {
     system: 'GridHub', badgeClass: 'tag-gridhub', icon: '🎯', title: 'What to Work on Today',
     desc: 'Overdue, due soon and in-progress issues, in the order to tackle them',
@@ -74,10 +86,10 @@ const CARDS = {
 // What each kind of person is offered first. The list is longer than needed on purpose: a card the person may not use
 // is skipped and the next one takes its place.
 const ORDER = {
-  hr: ['allEmployees', 'leaveApprovals', 'leave', 'profile', 'timesheet', 'today'],
-  admin: ['sprint', 'allEmployees', 'issuesReport', 'leaveApprovals', 'timesheetApprovals', 'today'],
-  manager: ['sprint', 'timesheetApprovals', 'leaveApprovals', 'today', 'issuesReport', 'timesheet'],
-  developer: ['today', 'timesheet', 'leave', 'newIssue', 'timeReport', 'profile'],
+  hr: ['policies', 'allEmployees', 'leaveApprovals', 'leave', 'profile', 'standup'],
+  admin: ['standup', 'sprint', 'policies', 'allEmployees', 'issuesReport', 'leaveApprovals'],
+  manager: ['standup', 'sprint', 'timesheetApprovals', 'leaveApprovals', 'policies', 'today'],
+  developer: ['standup', 'today', 'policies', 'timesheet', 'leave', 'newIssue'],
 };
 
 /** Which group a role code belongs to. Unknown codes are treated like a developer: their own work first. */
