@@ -104,6 +104,7 @@ export async function request(
     if (response.status === 401 && !session) expired();
     // Only recognize documented codes; never expose arbitrary exception bodies.
     let code;
+    let platformMessage;
     let absenceMessage;
     let employeeMessage;
     let workflowMessage;
@@ -124,6 +125,7 @@ export async function request(
       // The company-documents endpoints write their refusals for people ("That file type can't be used here"), so show them as they are.
       if (path.startsWith('/api/v1/agent/knowledge') && [400, 403, 409, 503].includes(response.status) && typeof payload.error === 'string') knowledgeMessage = payload.error;
       // Plan requests are refused in plain words ("Your plan already includes this."), so show them as they are.
+      if (path.startsWith('/api/platform/tenants') && typeof payload.error === 'string') platformMessage = payload.error;
       if (path.startsWith('/api/tenants/current/plan') && [400, 409].includes(response.status) && typeof payload.error === 'string') {
         planMessage = payload.error;
         if (payload.code === 'ALREADY_INCLUDED') code = 'ALREADY_INCLUDED';
@@ -146,6 +148,7 @@ export async function request(
       status: response.status,
       ...(code ? { code } : {}),
       message:
+        platformMessage ||
         employeeMessage ||
         knowledgeMessage ||
         planMessage ||

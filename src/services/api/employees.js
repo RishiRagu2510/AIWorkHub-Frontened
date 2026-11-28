@@ -51,18 +51,26 @@ export const employeeApi = api.enhanceEndpoints({ addTagTypes: ['Employees'] }).
     }),
     employeeFullChart: b.query({
       async queryFn(_, api, extra, baseQuery) {
-        const items = [];
-        for (const roleLevel of ['ADMIN', 'MANAGER', 'DEVELOPER', 'OTHER']) {
-          let page = 1;
-          while (true) {
-            const result = await baseQuery({path:'/api/employees/org-chart', params:{roleLevel,page}});
-            if (result.error) return {error:result.error};
-            items.push(...result.data.items.map(item => ({...item, roleLevel})));
-            if (page * result.data.pageSize >= result.data.totalCount || !result.data.items.length) break;
-            page++;
-          }
+        try {
+          const roleLevels = ['ADMIN', 'MANAGER', 'DEVELOPER', 'OTHER'];
+          const nested = await Promise.all(
+            roleLevels.map(async (roleLevel) => {
+              const list = [];
+              let page = 1;
+              while (true) {
+                const result = await baseQuery({ path: '/api/employees/org-chart', params: { roleLevel, page } });
+                if (result.error) throw result.error;
+                list.push(...(result.data?.items || []).map((item) => ({ ...item, roleLevel })));
+                if (page * (result.data?.pageSize || 50) >= (result.data?.totalCount || 0) || !result.data?.items?.length) break;
+                page++;
+              }
+              return list;
+            })
+          );
+          return { data: nested.flat() };
+        } catch (error) {
+          return { error };
         }
-        return {data:items};
       },
       providesTags: ['Employees'],
     }),

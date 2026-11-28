@@ -28,10 +28,11 @@ export function IssueForm({
   const { markDirty, clearDirty } = useUnsavedChanges();
   const { can, session, canAccessPortal } = useAuth();
   // Onboarding requests belong to Persona: a company without it is not offered them.
+  const userRoles = [session?.user?.role, ...(session?.user?.roles || [])].filter(Boolean);
   const canRequestEmployee =
     (canAccessPortal ? canAccessPortal('employee') : true) &&
     can('ISSUE_CREATE') &&
-    [session?.user?.role, ...(session?.user?.roles || [])].includes('TALENT_ACQUISITION');
+    userRoles.some((r) => ['TALENT_ACQUISITION', 'ADMIN', 'COMPANY_ADMIN', 'HR', 'HUMAN_RESOURCE', 'OWNER'].includes(r));
   const canAssign = can('ISSUE_ASSIGN');
   const initial = { ...defaults, ...issue };
   const restoredMarked = useRef(false);
@@ -41,10 +42,13 @@ export function IssueForm({
       restoredMarked.current = true;
     }
   }, [restored, markDirty]);
+  const projects = useProjectsQuery(undefined, { skip: Boolean(issue) || !can('PROJECT_VIEW') });
+  const defaultProjectId = projects.data && projects.data.length > 0 ? String(projects.data[0].id) : '';
   const [projectId, setProjectId] = useState(initial?.projectId ? String(initial.projectId) : '');
+  const effectiveProjectId = projectId || defaultProjectId;
   const [requestKind, setRequestKind] = useState(initial.requestKind || 'ISSUE');
   const [selectedType, setSelectedType] = useState(initial?.issueType || 'TASK');
-  const workflow = useWorkflowQuery(projectId, { skip: Boolean(issue) || !projectId });
+  const workflow = useWorkflowQuery(effectiveProjectId, { skip: Boolean(issue) || !effectiveProjectId });
   const [clears, setClears] = useState(
     Object.fromEntries(
       ['clearParentIssue', 'clearComponent', 'clearStoryPoints', 'clearDueDate'].map((flag) => [
@@ -54,7 +58,6 @@ export function IssueForm({
     ),
   );
   const [assignee, setAssignee] = useState(null);
-  const projects = useProjectsQuery(undefined, { skip: Boolean(issue) || !can('PROJECT_VIEW') });
   const [validation, setValidation] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [runCopilot, { isLoading: isCopilotLoading }] = useRunAthennaCopilotMutation();
@@ -92,15 +95,13 @@ export function IssueForm({
     if (!issue && requestKind === 'ADD_EMPLOYEE' && !canRequestEmployee) {
       setValidation({
         message:
-          'Only Talent Acquisition can submit Add New Employee requests. Switch to Standard issue or ask your administrator to assign the role.',
+          'Only Talent Acquisition, HR, or Administrators can submit Add New Employee requests. Switch to Standard issue or ask your administrator to assign the role.',
       });
       return;
     }
     const values = formValues(e.currentTarget);
     const errors = {};
-    if (!issue && !projectId) {
-      errors.projectId = 'Please select a project.';
-    }
+    const selectedProjectId = projectId || defaultProjectId;
     if (requestKind !== 'ADD_EMPLOYEE' && (!values.summary || !values.summary.trim())) {
       errors.summary = 'Summary is required.';
     }
@@ -121,7 +122,7 @@ export function IssueForm({
       target.focus();
       return;
     }
-    if (!issue && (!workflow.currentData || workflow.isFetching)) {
+    if (!issue && selectedProjectId && (!workflow.currentData || workflow.isFetching)) {
       setValidation({ message: 'Load the project workflow before creating an issue.' });
       return;
     }
@@ -129,7 +130,10 @@ export function IssueForm({
       ? { ...values, summary: 'Add New Employee', description: '', priority: 'MEDIUM' }
       : values;
     const body = issuePayload(issueValues, Boolean(issue));
-    if (!issue) body.statusCode = workflow.currentData.definition.initialStatus;
+    if (!issue && selectedProjectId) {
+      body.projectId = Number(selectedProjectId);
+    }
+    if (!issue && workflow.currentData) body.statusCode = workflow.currentData.definition.initialStatus;
     if (canAssign) {
       const list = Array.isArray(assignee) ? assignee : assignee ? [assignee] : [];
       if (list.length > 0) {
@@ -172,10 +176,14 @@ export function IssueForm({
             <div className="form-grid-3">
               <div className={`field-wrapper${fieldErrors.projectId ? ' has-error' : ''}`}>
                 <CustomSelect
-                  label="Project *"
+                  label="Project (Optional)"
                   name="projectId"
                   value={projectId}
-                  placeholder={projects.isLoading ? 'Loading projects…' : 'Select a project'}
+                  placeholder={
+                    projects.isLoading
+                      ? 'Loading projects…'
+                      : (defaultProjectId ? 'Select a project (optional)' : 'Select a project')
+                  }
                   allowEmpty={true}
                   onChange={(event) => {
                     setProjectId(event.target.value);
@@ -225,7 +233,7 @@ export function IssueForm({
             <OnboardingFields initial={initial} />
           )}
           {!issue && requestKind === 'ADD_EMPLOYEE' && !canRequestEmployee && (
-            <p role="alert">This employee request draft requires the Talent Acquisition role.</p>
+            <p role="alert">This employee request draft requires the Talent Acquisition, HR, or Administrator role.</p>
           )}
           {requestKind !== 'ADD_EMPLOYEE' && (
             <>

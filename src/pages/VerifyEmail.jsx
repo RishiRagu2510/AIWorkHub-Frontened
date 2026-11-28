@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from '../components/PortalLink';
 import { passwordRequest } from '../features/auth/passwordApi';
 export default function VerifyEmail() {
+  const isReset = typeof window !== 'undefined' && window.location.pathname.includes('reset');
   const [token] = useState(
     () => new URLSearchParams(window.location.hash.slice(1)).get('token') || '',
   );
@@ -9,6 +10,15 @@ export default function VerifyEmail() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
+  useEffect(() => {
+    if (done) {
+      const timer = setTimeout(() => {
+        window.location.href = '/';
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [done]);
+
   useEffect(() => {
     window.history.replaceState(
       window.history.state,
@@ -47,14 +57,35 @@ export default function VerifyEmail() {
     <main className="sso-main">
       <section className="sso-card password-signin" aria-labelledby="verify-title">
         <h1 id="verify-title">
-          {done ? 'Your email is verified' : 'Verify email and set password'}
+          {done ? (isReset ? 'Password updated' : 'Your email is verified') : (isReset ? 'Reset your password' : 'Verify email and set password')}
         </h1>
         {done ? (
-          <p role="status">Your password is ready. You can now sign in with your company email.</p>
+          <div style={{ textAlign: 'center' }}>
+            <p role="status">
+              {isReset
+                ? 'Your password has been successfully updated! Redirecting to your dashboard…'
+                : 'Your email has been verified and your password is set! Redirecting to your dashboard…'}
+            </p>
+            <a
+              href="/"
+              className="button primary"
+              style={{
+                display: 'inline-block',
+                marginTop: '1rem',
+                padding: '0.625rem 1.25rem',
+                backgroundColor: '#0052cc',
+                color: '#ffffff',
+                borderRadius: '4px',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Go to Dashboard
+            </a>
+          </div>
         ) : !token ? (
           <p role="alert">
-            Open the verification link from your email. You can request a new link on the sign-in
-            page.
+            Open the link from your email. You can request a new link on the sign-in page.
           </p>
         ) : (
           <form onSubmit={submit}>
@@ -83,7 +114,7 @@ export default function VerifyEmail() {
                 />
               </label>
               <button className="primary" type="submit">
-                {busy ? 'Verifying…' : 'Verify and set password'}
+                {busy ? 'Saving…' : (isReset ? 'Reset password' : 'Verify and set password')}
               </button>
             </fieldset>
             {error && (

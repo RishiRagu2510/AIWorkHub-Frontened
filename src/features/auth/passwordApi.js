@@ -1,6 +1,11 @@
 import { apiBase } from '../../services/api/client';
 const errors = {
   ROLE_ASSIGNMENT_PENDING: 'Your account is awaiting role assignment. Ask your administrator to assign a role, then sign in again.',
+  EMAIL_NOT_REGISTERED: 'Email is not registered.',
+  PASSWORD_INCORRECT: 'Password is incorrect.',
+  CURRENT_PASSWORD_INCORRECT: 'Current password is incorrect.',
+  USER_NOT_FOUND: 'Account not found.',
+  ACCOUNT_LOCKED: 'Too many failed attempts. Please wait 15 minutes before trying again.',
   INVALID_CREDENTIALS:
     'Email or password is incorrect. After repeated failed attempts, wait 15 minutes before trying again.',
   INVALID_VERIFICATION:
@@ -28,7 +33,8 @@ export async function passwordRequest(action, body) {
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
     throw new Error(
-      errors[result.code] ||
+      result.message ||
+        errors[result.code] ||
         (response.status === 429
           ? 'Too many attempts. Please wait a minute before trying again.'
           : response.status === 400
@@ -36,4 +42,6 @@ export async function passwordRequest(action, body) {
             : 'Unable to complete sign-in. Please try again later.'),
     );
   }
+  if (response.status === 204) return {};
+  return await response.json().catch(() => ({}));
 }

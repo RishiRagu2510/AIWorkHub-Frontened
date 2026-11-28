@@ -6,9 +6,11 @@ import { Icon } from './Icon';
 import { useAuth } from '../features/auth/context';
 import { request } from '../services/api/client';
 import ProfileSettings from './ProfileSettings';
+import ChangePasswordModal from './ChangePasswordModal';
 import '../styles/launch-pad.scss';
 
 const NotificationBell = lazy(() => import('../features/notifications/NotificationBell'));
+const PlatformNotificationBell = lazy(() => import('../features/notifications/PlatformNotificationBell'));
 
 /**
  * The frame of every page on the landing site: brand, search, theme toggle, notifications,
@@ -42,6 +44,7 @@ export default function LandingShell({ children, back = false }) {
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const userMenuRef = useRef(null);
 
   const name = session.user.name || session.user.email;
@@ -173,10 +176,17 @@ export default function LandingShell({ children, back = false }) {
     <div className="launch-pad">
       <header className="launch-pad-header topbar">
         <div className="launch-pad-brand topbar-left">
-          <Link className="brand" to="/" aria-label="LaunchPad home" data-brand="LaunchPad">
-            <PortalLogo portal="landing" />
-            <span className="brand-title">LaunchPad</span>
-          </Link>
+          {(() => {
+            const isOwner = Boolean(session?.user?.isPlatformOwner);
+            const brandTitle = isOwner ? 'Platform Console' : 'LaunchPad';
+            return (
+              <Link className="brand" to="/" aria-label={brandTitle} data-brand={brandTitle}>
+                <PortalLogo portal="landing" />
+                <span className="brand-title">{brandTitle}</span>
+                {isOwner && <span className="owner-brand-pill">Console</span>}
+              </Link>
+            );
+          })()}
         </div>
 
         <div className="topbar-center">
@@ -205,7 +215,7 @@ export default function LandingShell({ children, back = false }) {
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
 
-          {can('ISSUE_VIEW') && (
+          {(session?.user?.isPlatformOwner || can('ISSUE_VIEW')) && (
             <Suspense fallback={null}>
               <NotificationBell key={`${session?.user?.tenantId}:${session?.user?.id}`} />
             </Suspense>
@@ -267,6 +277,19 @@ export default function LandingShell({ children, back = false }) {
                 </Link>
                 <button
                   type="button"
+                  className="profile-action-link"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setPasswordModalOpen(true);
+                  }}
+                  style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}
+                >
+                  <Icon name="key" />
+                  <span>Change password</span>
+                  <span className="profile-action-arrow" aria-hidden="true">›</span>
+                </button>
+                <button
+                  type="button"
                   className="profile-signout"
                   disabled={busy}
                   onClick={signOut}
@@ -284,6 +307,13 @@ export default function LandingShell({ children, back = false }) {
           user={session.user}
           open={settingsOpen}
           close={() => setSettingsOpen(false)}
+        />
+      )}
+      {session?.user && (
+        <ChangePasswordModal
+          user={session.user}
+          open={passwordModalOpen}
+          close={() => setPasswordModalOpen(false)}
         />
       )}
       <main className="launch-pad-main">

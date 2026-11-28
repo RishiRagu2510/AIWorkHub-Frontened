@@ -271,10 +271,10 @@ export default function OnboardingFields({ initial = {} }) {
         />
         <div>
           <CustomSelect
-            label="Reporting manager"
+            label="Reporting manager (Optional)"
             name="employee.managerEmployeeId"
-            required
-            placeholder="Select an eligible manager"
+            allowEmpty={true}
+            placeholder="Select an eligible manager (optional)"
             value={manager}
             onChange={(e) => setManager(e.target.value)}
             options={(data?.managers || []).map((m) => ({

@@ -31,12 +31,24 @@ export function sessionFromToken(token, user, now = Date.now()) {
       : typeof rawFeatures === 'string'
       ? rawFeatures.split(',').map((f) => f.trim())
       : null; // null means no plan restriction configured (every feature allowed)
+    const rawRoles = claims['aiworkhub:role'] || claims['role'] || user?.roles || user?.role;
+    const roles = Array.isArray(rawRoles)
+      ? rawRoles
+      : typeof rawRoles === 'string'
+      ? rawRoles.split(',').map((r) => r.trim())
+      : [];
+    const role = user?.role || roles[0] || null;
+    const resolvedRoles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : roles;
+
     return {
       user: {
         ...user,
+        role: role || (resolvedRoles[0] ?? null),
+        roles: resolvedRoles,
         allowedPortals,
         allowedFeatures,
       },
+      roles: resolvedRoles,
       expiresAt: claims.exp * 1000,
       permissions: Array.isArray(value) ? value : typeof value === 'string' ? [value] : [],
       allowedPortals,

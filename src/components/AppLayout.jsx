@@ -9,6 +9,7 @@ import Link from './PortalLink';
 import { useAuth } from '../features/auth/context';
 import { ErrorState } from './common';
 import ProfileSettings from './ProfileSettings';
+import ChangePasswordModal from './ChangePasswordModal';
 import GlobalSearch from './GlobalSearch';
 import { Icon } from './Icon';
 import EmployeePhoto from '../features/employees/EmployeePhoto';
@@ -133,6 +134,7 @@ export function AppLayout() {
     .toUpperCase();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [searchPaletteOpen, setSearchPaletteOpen] = useState(false);
   const tenantThemeKey = session?.user?.tenantId
     ? `GRIDHUB:theme:${session.user.tenantId}`
@@ -486,6 +488,21 @@ export function AppLayout() {
                   </span>
                 </NavLink>
                 <button
+                  type="button"
+                  className="profile-settings-button"
+                  onClick={() => {
+                    profileRef.current.open = false;
+                    setPasswordModalOpen(true);
+                  }}
+                  style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}
+                >
+                  <Icon name="key" />
+                  <span>Change password</span>
+                  <span className="profile-action-arrow" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+                <button
                   className="profile-signout"
                   onClick={() => confirmLeave(signOut)}
                   disabled={signingOut}
@@ -503,6 +520,11 @@ export function AppLayout() {
         user={session.user}
         open={settingsOpen}
         close={() => setSettingsOpen(false)}
+      />
+      <ChangePasswordModal
+        user={session.user}
+        open={passwordModalOpen}
+        close={() => setPasswordModalOpen(false)}
       />
       {!hubPortal && (
         <button

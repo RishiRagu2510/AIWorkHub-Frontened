@@ -46,22 +46,22 @@ export function AuthProvider({ children }) {
       pendingRestore.current = controller;
       const current = () => generation.current === expectedGeneration && !controller.signal.aborted;
       try {
-        const identity = await request('/api/auth/me', {
-          session: true,
-          signal: controller.signal,
-        });
+        const [identity, tokenResult] = await Promise.all([
+          request('/api/auth/me', {
+            session: true,
+            signal: controller.signal,
+          }),
+          request('/api/auth/token', {
+            method: 'POST',
+            session: true,
+            signal: controller.signal,
+          }),
+        ]);
         if (!current()) return false;
-        const { accessToken } = await request('/api/auth/token', {
-          method: 'POST',
-          session: true,
-          signal: controller.signal,
-        });
-        if (!current()) return false;
-        const next = sessionFromToken(accessToken, identity.user);
-        setSessionToken(accessToken);
-        await hydratePreferences(next.user);
-        if (!current()) return false;
+        const next = sessionFromToken(tokenResult.accessToken, identity.user);
+        setSessionToken(tokenResult.accessToken);
         setSession(next);
+        void hydratePreferences(next.user);
         if (broadcast) announce('signed-in');
         return true;
       } catch (e) {

@@ -197,6 +197,17 @@ export default function CustomDatePicker({
   const calendarDays = useMemo(() => getCalendarDays(viewYear, viewMonth), [viewYear, viewMonth]);
   const formattedDisplay = formatDateDisplay(currentValue);
 
+  const yearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const startYear = min ? (parseIso(min)?.year || 1940) : Math.min(1940, viewYear - 10);
+    const endYear = max ? (parseIso(max)?.year || 2050) : Math.max(currentYear + 25, viewYear + 10);
+    const years = [];
+    for (let y = startYear; y <= endYear; y++) {
+      years.push(y);
+    }
+    return years;
+  }, [min, max, viewYear]);
+
   return (
     <div
       ref={containerRef}
@@ -268,8 +279,37 @@ export default function CustomDatePicker({
               ‹
             </button>
             <div className="cal-title">
-              <span className="cal-month">{MONTH_NAMES[viewMonth]}</span>
-              <span className="cal-year">{viewYear}</span>
+              <select
+                className="cal-select cal-select-month"
+                value={viewMonth}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  setViewMonth(Number(e.target.value));
+                }}
+                aria-label="Select month"
+              >
+                {MONTH_NAMES.map((name, idx) => (
+                  <option key={name} value={idx}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="cal-select cal-select-year"
+                value={viewYear}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  setViewYear(Number(e.target.value));
+                }}
+                aria-label="Select year"
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
             </div>
             <button
               type="button"

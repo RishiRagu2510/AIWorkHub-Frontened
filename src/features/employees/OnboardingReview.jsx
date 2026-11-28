@@ -19,7 +19,7 @@ export default function OnboardingReview({ id, standalone = false, completing = 
   const { session, can } = useAuth();
   const reviewer =
     [session?.user?.role, ...(session?.user?.roles || [])].some((r) =>
-      ['ADMIN', 'HR'].includes(r),
+      ['ADMIN', 'HR', 'HUMAN_RESOURCE', 'COMPANY_ADMIN', 'OWNER'].includes(r),
     ) && can('EMPLOYEE_CREATE');
   const [review, reviewState] = useReviewOnboardingMutation();
   const [complete, completeState] = useCompleteOnboardingMutation();
@@ -29,8 +29,8 @@ export default function OnboardingReview({ id, standalone = false, completing = 
   if (query.error) return <ErrorState error={query.error} retry={query.refetch} />;
   if (query.isLoading) return <LoadingState />;
   if (!request?.isEmployeeRequest) return standalone ? <p role="status">This issue has no employee onboarding request.</p> : null;
-  const { proposal, display } = request.data;
-  const employee = proposal.employee;
+  const { proposal, display } = request.data || {};
+  const employee = proposal?.employee || {};
 
   function formatEnum(val) {
     if (!val) return val;
@@ -44,9 +44,9 @@ export default function OnboardingReview({ id, standalone = false, completing = 
     {
       title: 'Candidate & Contact',
       items: [
-        ['Name', `${employee.firstName} ${employee.lastName}`],
+        ['Name', `${employee.firstName || ''} ${employee.lastName || ''}`.trim()],
         ['Preferred name', employee.preferredName],
-        ['Work email', proposal.workEmail],
+        ['Work email', proposal?.workEmail],
         ['Phone', employee.phone],
         ['Employee code', employee.employeeCode],
       ].filter(([, v]) => v),
@@ -54,19 +54,24 @@ export default function OnboardingReview({ id, standalone = false, completing = 
     {
       title: 'Role & Classification',
       items: [
-        ['Department', display.department],
-        ['Career profile', display.careerProfile],
-        ['Grade', display.grade],
-        ['Job title', display.jobTitle],
-        ['Team', display.team],
+        ['Department', display?.department],
+        ['Career profile', display?.careerProfile],
+        ['Grade', display?.grade],
+        ['Job title', display?.jobTitle],
+        ['Team', display?.team],
       ].filter(([, v]) => v),
     },
     {
       title: 'Reporting Hierarchy',
       items: [
-        ['Reporting manager', `${display.manager.firstName} ${display.manager.lastName}`],
-        ['Manager employee ID', display.manager.employeeCode],
-        ['Manager email', display.manager.workEmail],
+        [
+          'Reporting manager',
+          display?.manager
+            ? `${display.manager.firstName || ''} ${display.manager.lastName || ''}`.trim()
+            : 'None assigned (Optional)',
+        ],
+        ['Manager employee ID', display?.manager?.employeeCode],
+        ['Manager email', display?.manager?.workEmail],
       ].filter(([, v]) => v),
     },
     {
@@ -106,7 +111,7 @@ export default function OnboardingReview({ id, standalone = false, completing = 
                 {request.status}
               </span>
             </div>
-            <h2>{employee.firstName} {employee.lastName}</h2>
+            <h2>{employee?.firstName} {employee?.lastName}</h2>
             <p className="onboarding-requester-info">
               Requested by <UserIdentity id={request.requestedBy} /> ·{' '}
               {new Date(request.requestedAt).toLocaleString()}

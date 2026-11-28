@@ -106,7 +106,11 @@ function Row({ item, included, portal, feature, isAdmin, pendingCancel, canCance
             </svg>
             Not included
           </span>
-          <RequestAccess portal={portal} feature={feature} link={false} />
+          {isAdmin ? (
+            <RequestAccess portal={portal} feature={feature} link={false} />
+          ) : (
+            <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Contact Owner to upgrade</span>
+          )}
         </div>
       )}
     </li>
