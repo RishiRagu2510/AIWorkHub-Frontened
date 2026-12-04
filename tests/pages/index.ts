@@ -11,3 +11,4 @@ export * from './KnowledgePage';
 export * from './ProjectsPage';
 export * from './PlanPageModel';
 export * from './AthennaChatPage';
+export * from './TalentDemandPage';

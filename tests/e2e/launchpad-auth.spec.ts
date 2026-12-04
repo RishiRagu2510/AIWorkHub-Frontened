@@ -61,17 +61,18 @@ test.describe('LaunchPad Portal (Authenticated)', () => {
   });
 
   // TC-004 [NEW] (R-04)
-  test('should display all 4 primary workspace portal launch tiles', async () => {
+  test('should display all 5 primary workspace portal launch tiles', async () => {
     const portalsNav = page.getByRole('navigation', { name: 'Portals' });
     await expect(portalsNav).toBeVisible();
     await expect(portalsNav.getByRole('link', { name: /GridHub/i })).toBeVisible();
     await expect(portalsNav.getByRole('link', { name: /Persona/i })).toBeVisible();
     await expect(portalsNav.getByRole('link', { name: /Chronos/i })).toBeVisible();
+    await expect(portalsNav.getByRole('link', { name: /TalentDemand/i })).toBeVisible();
     await expect(portalsNav.getByRole('link', { name: /AIWorkHub/i })).toBeVisible();
   });
 
   // TC-005 [NEW] (R-05)
-  test('should verify external target URLs for all 4 portal launch tiles', async () => {
+  test('should verify external target URLs for all 5 portal launch tiles', async () => {
     const portalsNav = page.getByRole('navigation', { name: 'Portals' });
     await expect(portalsNav.getByRole('link', { name: /GridHub/i })).toHaveAttribute(
       'href',
@@ -85,6 +86,10 @@ test.describe('LaunchPad Portal (Authenticated)', () => {
       'href',
       'https://localhost:5175/timesheets/my',
     );
+    await expect(portalsNav.getByRole('link', { name: /TalentDemand/i })).toHaveAttribute(
+      'href',
+      'https://localhost:5176/talent-demand',
+    );
     await expect(portalsNav.getByRole('link', { name: /AIWorkHub/i })).toHaveAttribute(
       'href',
       'https://localhost:5172/home',
@@ -96,7 +101,7 @@ test.describe('LaunchPad Portal (Authenticated)', () => {
     const planRegion = page.getByRole('region', { name: 'Your plan' });
     await expect(planRegion).toBeVisible();
     await expect(planRegion.getByText('AIWorkHub Plan')).toBeVisible();
-    await expect(planRegion.getByText(/4 of 4 portals · 1 of 1 tool included/i)).toBeVisible();
+    await expect(planRegion.getByText(/5 of 5 portals · 1 of 1 tool included/i)).toBeVisible();
 
     const manageLink = planRegion.getByRole('link', { name: 'Manage plan' });
     await expect(manageLink).toBeVisible();
@@ -109,7 +114,7 @@ test.describe('LaunchPad Portal (Authenticated)', () => {
     await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
     await expect(page.getByText('Enterprise Workspace Plan')).toBeVisible();
     await expect(page.getByText('Enabled Capabilities')).toBeVisible();
-    await expect(page.getByText(/5\s*\/\s*5/)).toBeVisible();
+    await expect(page.getByText(/6\s*\/\s*6/)).toBeVisible();
 
     const backLink = page.getByRole('link', { name: /All portals/i });
     await expect(backLink).toBeVisible();
@@ -124,10 +129,11 @@ test.describe('LaunchPad Portal (Authenticated)', () => {
     }
     const portalsRegion = page.getByRole('region', { name: 'Portals' });
     await expect(portalsRegion).toBeVisible();
-    await expect(portalsRegion.getByText(/4 of 4 included/i)).toBeVisible();
+    await expect(portalsRegion.getByText(/5 of 5 included/i)).toBeVisible();
     await expect(portalsRegion.getByText('GridHub')).toBeVisible();
     await expect(portalsRegion.getByText('Persona')).toBeVisible();
     await expect(portalsRegion.getByText('Chronos')).toBeVisible();
+    await expect(portalsRegion.getByText('TalentDemand')).toBeVisible();
     await expect(portalsRegion.getByText('AIWorkHub')).toBeVisible();
   });
 

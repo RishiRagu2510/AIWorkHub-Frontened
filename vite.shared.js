@@ -6,10 +6,10 @@ import path from 'node:path';
 const workspace = fileURLToPath(new URL('.', import.meta.url));
 export function createPortalConfig(name) {
   return defineConfig(({ mode }) => {
-    const appRoot = path.join(workspace, name);
+    const appRoot = path.join(workspace, 'apps', name);
     const env = { ...loadEnv(mode, workspace, 'VITE_'), ...loadEnv(mode, appRoot, 'VITE_') };
-    const portal = { hub: 'hub', gridhub: 'workspace', persona: 'employee', chronos: 'timesheet', landing: 'landing' }[name];
-    const ports = { hub: 5172, workspace: 5173, employee: 5174, timesheet: 5175, landing: 5171 };
+    const portal = { hub: 'hub', gridhub: 'workspace', persona: 'employee', chronos: 'timesheet', landing: 'landing', talentdemand: 'talentdemand' }[name];
+    const ports = { hub: 5172, workspace: 5173, employee: 5174, timesheet: 5175, landing: 5171, talentdemand: 5176 };
     const certKeyPath = path.join(workspace, '.certs/localhost.key');
     const certCrtPath = path.join(workspace, '.certs/localhost.crt');
     const https = fs.existsSync(certKeyPath) && fs.existsSync(certCrtPath)
@@ -34,6 +34,17 @@ export function createPortalConfig(name) {
           });
         },
       }],
+      resolve: {
+        alias: {
+          '@shared': path.join(workspace, 'libs/shared/src'),
+          '@landing': path.join(workspace, 'apps/landing/src'),
+          '@hub': path.join(workspace, 'apps/hub/src'),
+          '@gridhub': path.join(workspace, 'apps/gridhub/src'),
+          '@persona': path.join(workspace, 'apps/persona/src'),
+          '@chronos': path.join(workspace, 'apps/chronos/src'),
+          '@talentdemand': path.join(workspace, 'apps/talentdemand/src'),
+        },
+      },
       cacheDir: path.join(workspace, `node_modules/.vite-${name}`),
       define: { ...Object.fromEntries(Object.entries(env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])), 'import.meta.env.VITE_PORTAL': JSON.stringify(portal) },
       server: {
@@ -42,7 +53,7 @@ export function createPortalConfig(name) {
         host: '0.0.0.0',
         port: ports[portal],
         strictPort: true,
-        allowedHosts: ['rejoicing-phantom-malformed.ngrok-free.dev', 'ngrok-free.dev'],
+        allowedHosts: ['primate-frame-poking.ngrok-free.dev', 'rejoicing-phantom-malformed.ngrok-free.dev', 'ngrok-free.dev'],
         proxy: {
           '/api': { ...proxy },
           '/signin-oidc': { ...proxy },

@@ -33,3 +33,10 @@ tests/rendered/
 # Local SSL certificates
 .certs
 
+
+
+
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
+vite.config.*.timestamp*

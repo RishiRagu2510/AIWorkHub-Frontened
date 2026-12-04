@@ -75,14 +75,14 @@ test.describe('LaunchPad Plan Management & Access Request Lifecycle', () => {
   // LP-PLAN-02 [NEW] (R-02)
   test('LP-PLAN-02: should display Enabled Capabilities ratio in hero banner', async () => {
     await expect(planPage.enabledMetricNumber).toBeVisible();
-    await expect(planPage.enabledMetricNumber).toContainText(/5\s*\/\s*5/);
+    await expect(planPage.enabledMetricNumber).toContainText(/6\s*\/\s*6/);
     await expect(page.locator('.metric-label:has-text("Enabled Capabilities")')).toBeVisible();
   });
 
   // LP-PLAN-03 [NEW] (R-03)
-  test('LP-PLAN-03: should list all 4 primary portals with Included status badges', async () => {
+  test('LP-PLAN-03: should list all 5 primary portals with Included status badges', async () => {
     await expect(planPage.portalsSection).toBeVisible();
-    const expectedPortals = ['GridHub', 'Persona', 'Chronos', 'AIWorkHub'];
+    const expectedPortals = ['GridHub', 'Persona', 'Chronos', 'TalentDemand', 'AIWorkHub'];
 
     for (const portal of expectedPortals) {
       const row = planPage.getItemRow(portal);

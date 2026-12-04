@@ -120,6 +120,7 @@ test.describe('Hub Portal (Authenticated)', () => {
     await portalSwitcher.expectPortalLink(/GridHub/i, 'https://localhost:5173/dashboard');
     await portalSwitcher.expectPortalLink(/Persona/i, 'https://localhost:5174/profile');
     await portalSwitcher.expectPortalLink(/Chronos/i, 'https://localhost:5175/timesheets/my');
+    await portalSwitcher.expectPortalLink(/TalentDemand/i, 'https://localhost:5176/talent-demand');
     await portalSwitcher.close();
   });
 

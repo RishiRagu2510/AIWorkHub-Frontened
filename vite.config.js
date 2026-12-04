@@ -1,2 +1,2 @@
-import { createPortalConfig } from './vite.shared';
+import { createPortalConfig } from './vite.shared.js';
 export default createPortalConfig('gridhub');

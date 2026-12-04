@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["libs/shared/src/*"],
+      "@landing/*": ["apps/landing/src/*"],
+      "@hub/*": ["apps/hub/src/*"],
+      "@gridhub/*": ["apps/gridhub/src/*"],
+      "@persona/*": ["apps/persona/src/*"],
+      "@chronos/*": ["apps/chronos/src/*"],
+      "@talentdemand/*": ["apps/talentdemand/src/*"]
+    }
+  }
+}

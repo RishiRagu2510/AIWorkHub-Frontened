@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "npm run dev --workspace=@gridhub/gridhub",
-    "build": "npm run build --workspaces",
+    "build": "nx run-many -t vite:build",
     "lint": "oxlint",
     "preview": "npm run preview --workspace=@gridhub/gridhub",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
-    "format": "prettier --write src vite.config.js",
+    "format": "prettier --write apps libs/shared/src vite.config.js",
     "dev:employee": "npm run dev:persona",
     "dev:timesheet": "npm run dev:chronos",
     "dev:all": "node scripts/dev-portals.mjs",
@@ -19,7 +19,10 @@
     "dev:hub": "npm run dev --workspace=@gridhub/hub",
     "dev:gridhub": "npm run dev --workspace=@gridhub/gridhub",
     "dev:persona": "npm run dev --workspace=@gridhub/persona",
-    "dev:chronos": "npm run dev --workspace=@gridhub/chronos"
+    "dev:chronos": "npm run dev --workspace=@gridhub/chronos",
+    "dev:talentdemand": "npm run dev --workspace=@gridhub/talentdemand",
+    "deploy:talentdemand": "firebase deploy --only hosting:talentdemand",
+    "deploy:all": "firebase deploy --only hosting"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -43,23 +46,24 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@nx/vite": "24.1.0",
+    "@nx/web": "24.1.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "jiti": "2.4.2",
     "jsdom": "^29.1.1",
+    "nx": "24.1.0",
     "oxlint": "^1.81.0",
     "prettier": "^3.9.8",
     "vite": "^8.3.0",
     "vitest": "^4.1.11"
   },
   "workspaces": [
-    "landing",
-    "hub",
-    "gridhub",
-    "persona",
-    "chronos"
+    "apps/*",
+    "libs/*"
   ]
 }

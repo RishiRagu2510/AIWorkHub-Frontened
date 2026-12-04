@@ -10,7 +10,7 @@
   "hosting": [
     {
       "site": "gridhub-85fe8",
-      "public": "gridhub/dist",
+      "public": "apps/gridhub/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -45,7 +45,7 @@
     },
     {
       "target": "landing",
-      "public": "landing/dist",
+      "public": "apps/landing/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -80,7 +80,7 @@
     },
     {
       "target": "hub",
-      "public": "hub/dist",
+      "public": "apps/hub/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -115,7 +115,7 @@
     },
     {
       "target": "chronos",
-      "public": "chronos/dist",
+      "public": "apps/chronos/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -150,7 +150,42 @@
     },
     {
       "target": "persona",
-      "public": "persona/dist",
+      "public": "apps/persona/dist",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/assets/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "talentdemand",
+      "public": "apps/talentdemand/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
